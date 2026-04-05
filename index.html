@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vaccine Tracker">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f0f4ff">
+<title>💉 Family Vaccine Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4ff;
+    --white: #ffffff;
+    --surface: #f8faff;
+    --border: #e2e8f8;
+    --text: #1e2a4a;
+    --text-muted: #7c8db5;
+    --text-dim: #4a5a8a;
+
+    --ryan: #2563eb;
+    --ryan-light: #eff6ff;
+    --ryan-mid: #bfdbfe;
+    --ryan-dark: #1d4ed8;
+
+    --sh: #e11d78;
+    --sh-light: #fff1f8;
+    --sh-mid: #fbcfe8;
+    --sh-dark: #be185d;
+
+    --green: #10b981;
+    --green-light: #ecfdf5;
+    --yellow: #f59e0b;
+    --yellow-light: #fffbeb;
+    --red: #ef4444;
+    --gray: #94a3b8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 28px 16px 60px;
+    background-image:
+      radial-gradient(ellipse at 15% 0%, rgba(37,99,235,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 85% 5%, rgba(225,29,120,0.07) 0%, transparent 45%),
+      radial-gradient(ellipse at 50% 100%, rgba(37,99,235,0.04) 0%, transparent 50%);
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+    animation: fadeDown 0.6s ease;
+  }
+
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 14px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .header h1 span.ryan-txt { color: var(--ryan); }
+  .header h1 span.sh-txt   { color: var(--sh); }
+
+  .header p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Save indicator */
+  .save-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.7rem;
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 6px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .save-indicator.show { opacity: 1; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    max-width: 520px;
+    margin: 0 auto 24px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 5px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .tab.active-ryan { background: var(--ryan-light); color: var(--ryan); border: 1px solid var(--ryan-mid); }
+  .tab.active-sh   { background: var(--sh-light);   color: var(--sh);   border: 1px solid var(--sh-mid); }
+  .tab:hover:not(.active-ryan):not(.active-sh) { background: var(--surface); color: var(--text-dim); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Summary Bar */
+  .summary-bar {
+    max-width: 520px;
+    margin: 0 auto 20px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    animation: fadeUp 0.5s 0.15s ease both;
+  }
+
+  .summary-avatar {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .summary-avatar.ryan-av { background: var(--ryan-light); border: 1.5px solid var(--ryan-mid); }
+  .summary-avatar.sh-av   { background: var(--sh-light);   border: 1.5px solid var(--sh-mid); }
+
+  .summary-info { flex: 1; }
+
+  .summary-name { font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; }
+  .summary-name.ryan-txt { color: var(--ryan-dark); }
+  .summary-name.sh-txt   { color: var(--sh-dark); }
+
+  .summary-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 2px;
+  }
+
+  .summary-stats { display: flex; gap: 12px; }
+
+  .stat-pill {
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 12px;
+  }
+
+  .stat-num { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.03em; display: block; }
+  .stat-num.green  { color: var(--green); }
+  .stat-num.yellow { color: var(--yellow); }
+
+  .stat-lbl { font-size: 0.62rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* Cards */
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 520px;
+    margin: 0 auto 20px;
+  }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    transition: box-shadow 0.2s, transform 0.15s;
+    animation: fadeUp 0.45s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.08); transform: translateY(-1px); }
+
+  .card-stripe {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    border-radius: 16px 0 0 16px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-left: 8px;
+  }
+
+  .card-left { display: flex; align-items: center; gap: 10px; }
+
+  .card-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .card-name { font-size: 0.95rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+  .card-progress-txt { font-size: 0.68rem; font-family: 'JetBrains Mono', monospace; color: var(--text-muted); margin-top: 1px; }
+
+  .progress-bar { height: 5px; background: var(--border); border-radius: 99px; margin: 0 0 14px 8px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 1s cubic-bezier(0.34,1.2,0.64,1); }
+
+  .doses { display: flex; flex-direction: column; gap: 7px; padding-left: 8px; }
+
+  .dose-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid transparent;
+    transition: border-color 0.2s;
+  }
+
+  .dose-row.is-next { border-color: var(--border); }
+  .dose-left { display: flex; align-items: center; gap: 9px; }
+
+  .dose-dot {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .dose-dot.done    { background: var(--green-light);  color: var(--green);  border: 1.5px solid #a7f3d0; }
+  .dose-dot.next-up { background: var(--yellow-light); color: var(--yellow); border: 1.5px solid #fde68a; animation: pulse 2s infinite; }
+  .dose-dot.future  { background: var(--bg); color: var(--gray); border: 1.5px solid var(--border); }
+
+  .dose-label  { font-size: 0.8rem; font-weight: 600; color: var(--text-dim); }
+  .dose-note   { font-size: 0.66rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 1px; }
+
+  .dose-date { font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+  .dose-date.done-c    { color: var(--green); }
+  .dose-date.next-c    { color: var(--yellow); }
+  .dose-date.future-c  { color: var(--text-muted); }
+  .dose-date.unknown-c { color: var(--gray); font-style: italic; }
+
+  /* Buttons */
+  .btn-add {
+    width: calc(100% - 8px);
+    margin: 12px 0 0 8px;
+    padding: 9px;
+    border-radius: 10px;
+    border: 1.5px dashed var(--border);
+    background: transparent;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-add:hover:not(:disabled)      { background: var(--surface); border-color: var(--text-muted); color: var(--text-dim); }
+  .btn-add:disabled                  { opacity: 0.4; cursor: not-allowed; }
+  .btn-add.ryan-btn:hover:not(:disabled) { background: var(--ryan-light); border-color: var(--ryan-mid); color: var(--ryan); }
+  .btn-add.sh-btn:hover:not(:disabled)   { background: var(--sh-light);   border-color: var(--sh-mid);   color: var(--sh); }
+
+  /* Calendar registered state */
+  .btn-add.cal-done {
+    border-style: solid;
+    background: var(--green-light);
+    border-color: #a7f3d0;
+    color: var(--green);
+    cursor: default;
+  }
+
+  /* Delete button in card */
+  .btn-delete-vax {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: all 0.15s;
+    opacity: 0.5;
+  }
+  .btn-delete-vax:hover { background: #fee2e2; color: var(--red); opacity: 1; }
+
+  /* Add form */
+  .add-form {
+    max-width: 520px;
+    margin: 0 auto 20px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    animation: fadeUp 0.4s ease both;
+    display: none;
+  }
+
+  .add-form.open { display: block; }
+
+  .add-form h3 { font-size: 0.85rem; font-weight: 700; margin-bottom: 14px; color: var(--text-dim); }
+
+  .form-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+
+  .form-input {
+    flex: 1;
+    min-width: 120px;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-input:focus { border-color: var(--ryan-mid); }
+  .sh-panel .form-input:focus { border-color: var(--sh-mid); }
+
+  .form-select {
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .form-btns { display: flex; gap: 8px; margin-top: 10px; }
+
+  .btn-submit {
+    flex: 1;
+    padding: 9px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-submit.ryan-s { background: var(--ryan); color: white; }
+  .btn-submit.ryan-s:hover { background: var(--ryan-dark); }
+  .btn-submit.sh-s   { background: var(--sh);   color: white; }
+  .btn-submit.sh-s:hover   { background: var(--sh-dark); }
+
+  .btn-cancel {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-cancel:hover { background: var(--surface); }
+
+  /* Bottom actions */
+  .btn-all-wrap { max-width: 520px; margin: 0 auto; animation: fadeUp 0.5s 0.3s ease both; }
+
+  .btn-all {
+    width: 100%;
+    padding: 13px;
+    border-radius: 14px;
+    border: none;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: 0.01em;
+  }
+
+  .btn-all.ryan-all { background: var(--ryan); color: white; box-shadow: 0 4px 14px rgba(37,99,235,0.3); }
+  .btn-all.ryan-all:hover:not(:disabled) { background: var(--ryan-dark); box-shadow: 0 6px 20px rgba(37,99,235,0.4); transform: translateY(-1px); }
+  .btn-all.sh-all   { background: var(--sh);   color: white; box-shadow: 0 4px 14px rgba(225,29,120,0.3); }
+  .btn-all.sh-all:hover:not(:disabled)   { background: var(--sh-dark);   box-shadow: 0 6px 20px rgba(225,29,120,0.4); transform: translateY(-1px); }
+  .btn-all:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+  /* Mounjaro pill */
+  .mounjaro-pill {
+    max-width: 520px;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg, #fdf4ff, #fce7f3);
+    border: 1px solid #f9a8d4;
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+
+  .mounjaro-pill .icon   { font-size: 1.2rem; }
+  .mounjaro-pill .info   { flex: 1; }
+  .mounjaro-pill .name   { font-size: 0.82rem; font-weight: 700; color: #9d174d; }
+  .mounjaro-pill .detail { font-size: 0.68rem; color: #be185d; font-family: 'JetBrains Mono', monospace; }
+  .mounjaro-pill .dose-badge { background: #be185d; color: white; border-radius: 8px; padding: 4px 10px; font-size: 0.82rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+
+  /* Storage banner */
+  .storage-banner {
+    max-width: 520px;
+    margin: 0 auto 16px;
+    background: var(--green-light);
+    border: 1px solid #a7f3d0;
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: #065f46;
+    font-weight: 600;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text);
+    color: white;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+    transition: transform 0.35s cubic-bezier(0.34,1.4,0.64,1), opacity 0.3s;
+    opacity: 0;
+    z-index: 999;
+    max-width: 90vw;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  }
+
+  .toast.show    { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.success { background: #065f46; }
+  .toast.error   { background: #7f1d1d; }
+
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 32px 20px; color: var(--text-muted); font-size: 0.82rem; }
+  .empty-state .emoji { font-size: 2rem; margin-bottom: 8px; display: block; }
+
+  /* Reset button */
+  .btn-reset {
+    background: none;
+    border: none;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.15s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .btn-reset:hover { background: #fee2e2; color: var(--red); }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp   { from { opacity: 0; transform: translateY(16px);  } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse    { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+  @keyframes spin     { to { transform: rotate(360deg); } }
+
+  /* ══ iOS / MOBILE OPTIMIZATIONS ══ */
+
+  /* Safe area insets for iPhone notch / Dynamic Island / home indicator */
+  body {
+    padding-top: max(28px, env(safe-area-inset-top));
+    padding-bottom: max(80px, calc(env(safe-area-inset-bottom) + 60px));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  /* Sticky tab bar at bottom on mobile */
+  @media (max-width: 600px) {
+    body {
+      padding-bottom: max(80px, calc(env(safe-area-inset-bottom) + 72px));
+    }
+
+    .tabs {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      max-width: 100%;
+      margin: 0;
+      border-radius: 0;
+      border: none;
+      border-top: 1px solid var(--border);
+      padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+      z-index: 100;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+    }
+
+    .tab {
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 6px;
+      font-size: 0.7rem;
+    }
+
+    /* Header compact on mobile */
+    .header { margin-bottom: 20px; }
+    .header h1 { font-size: 1.6rem; }
+
+    /* Summary bar: tighter on mobile */
+    .summary-bar {
+      padding: 12px 14px;
+      gap: 12px;
+      border-radius: 14px;
+    }
+
+    .summary-avatar { width: 40px; height: 40px; font-size: 1.2rem; }
+    .summary-name   { font-size: 0.9rem; }
+    .summary-sub    { font-size: 0.62rem; }
+    .stat-pill      { padding: 5px 9px; }
+    .stat-num       { font-size: 0.95rem; }
+
+    /* Cards */
+    .card { border-radius: 14px; padding: 14px; }
+
+    /* Form inputs — prevent iOS zoom (must be >= 16px font-size) */
+    .form-input,
+    .form-select {
+      font-size: 16px !important;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    /* Bigger tap targets for buttons */
+    .btn-add    { min-height: 44px; }
+    .btn-all    { min-height: 52px; font-size: 0.9rem; }
+    .btn-submit { min-height: 44px; }
+    .btn-cancel { min-height: 44px; }
+
+    /* Delete button easier to tap */
+    .btn-delete-vax {
+      min-width: 32px;
+      min-height: 32px;
+      opacity: 0.7;
+    }
+
+    /* Dose rows more tap-friendly */
+    .dose-row { padding: 10px 12px; }
+
+    /* Mounjaro pill */
+    .mounjaro-pill { border-radius: 12px; }
+
+    /* Toast above bottom tab bar */
+    .toast { bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); }
+
+    /* Form wraps nicer on narrow screens */
+    .form-row { flex-direction: column; }
+    .form-select { width: 100%; }
+  }
+
+  /* Tap highlight removal (iOS default blue flash) */
+  * {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  /* Smooth scrolling */
+  html { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+
+  /* Prevent text size adjustment on orientation change */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+  /* Active state for touch (since :hover doesn't work well on iOS) */
+  .btn-all:active:not(:disabled)    { transform: scale(0.97); }
+  .btn-add:active:not(:disabled)    { transform: scale(0.98); }
+  .btn-submit:active:not(:disabled) { transform: scale(0.98); }
+  .card:active { transform: scale(0.995); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">🏠 Family Health</div>
+  <h1><span class="ryan-txt">Ryan</span> &amp; <span class="sh-txt">선향</span></h1>
+  <p>Vaccine Tracker · Vaughan, ON · 2026</p>
+  <div class="save-indicator" id="save-indicator">💾 저장됨</div>
+</div>
+
+<!-- iOS Install Banner -->
+<div id="ios-banner" style="display:none; max-width:520px; margin:0 auto 16px; background:linear-gradient(135deg,#eff6ff,#e0f2fe); border:1px solid var(--ryan-mid); border-radius:14px; padding:12px 16px; display:none; align-items:center; gap:10px; font-size:0.75rem; color:var(--ryan-dark); font-weight:600;">
+  <span style="font-size:1.3rem">📲</span>
+  <div style="flex:1; line-height:1.5">홈 화면에 추가하면 앱처럼 사용 가능해요!<br><span style="font-weight:400; color:var(--text-muted)">Safari → 공유 버튼 → 홈 화면에 추가</span></div>
+  <button onclick="document.getElementById('ios-banner').style.display='none'" style="background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--text-muted);padding:4px">✕</button>
+</div>
+
+<!-- ══ RYAN PANEL ══ -->
+<div class="panel active ryan-panel" id="panel-ryan">
+
+  <div class="mounjaro-pill">
+    <div class="icon">💊</div>
+    <div class="info">
+      <div class="name">Mounjaro (티르제파타이드)</div>
+      <div class="detail">주 1회 · since 2026-03-02 · ⚠️ 생백신 접종 전 담당의 확인</div>
+    </div>
+    <div class="dose-badge">15mg</div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-avatar ryan-av">👨</div>
+    <div class="summary-info">
+      <div class="summary-name ryan-txt">정수 (Ryan)</div>
+      <div class="summary-sub">1982 · Vaughan ON · elchesm@gmail.com</div>
+    </div>
+    <div class="summary-stats">
+      <div class="stat-pill">
+        <span class="stat-num green" id="ryan-done-count">0</span>
+        <span class="stat-lbl">완료</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num yellow" id="ryan-pending-count">0</span>
+        <span class="stat-lbl">예정</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards" id="ryan-cards"></div>
+
+  <div class="add-form" id="ryan-add-form">
+    <h3>+ 새 백신 추가 (Ryan)</h3>
+    <div class="form-row">
+      <input class="form-input" id="ryan-vax-name" placeholder="백신 이름 (예: Tdap)" />
+      <select class="form-select" id="ryan-vax-dose">
+        <option value="1차">1차</option>
+        <option value="2차">2차</option>
+        <option value="3차">3차</option>
+        <option value="단회">단회</option>
+        <option value="부스터">부스터</option>
+        <option value="2025-26시즌">2025-26시즌</option>
+        <option value="2026-27시즌">2026-27시즌</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <input class="form-input" id="ryan-vax-date" type="date" />
+      <select class="form-select" id="ryan-vax-status">
+        <option value="done">접종 완료</option>
+        <option value="next">다음 예정</option>
+        <option value="future">미래 예정</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <input class="form-input" id="ryan-vax-note" placeholder="메모 (선택사항)" />
+    </div>
+    <div class="form-btns">
+      <button class="btn-submit ryan-s" onclick="addVaccineEntry('ryan')">추가하기</button>
+      <button class="btn-cancel" onclick="toggleAddForm('ryan', false)">취소</button>
+    </div>
+  </div>
+
+  <div class="btn-all-wrap" style="margin-bottom:12px">
+    <button class="btn-all ryan-all" id="ryan-btn-all" onclick="addAllToCalendar('ryan')">
+      📅 Ryan 예정 접종 전체 캘린더 추가
+    </button>
+  </div>
+  <div class="btn-all-wrap" style="margin-bottom:0">
+    <button class="btn-all" style="background:var(--surface);color:var(--text-dim);border:1.5px dashed var(--border);box-shadow:none" onclick="toggleAddForm('ryan', true)">
+      ＋ 새 백신 직접 추가
+    </button>
+  </div>
+</div>
+
+<!-- ══ 선향 PANEL ══ -->
+<div class="panel sh-panel" id="panel-sh">
+
+  <div class="summary-bar">
+    <div class="summary-avatar sh-av">👩</div>
+    <div class="summary-info">
+      <div class="summary-name sh-txt">선향 (Seon Hyang)</div>
+      <div class="summary-sub">Vaughan ON · Scotiabank · signus01@gmail.com</div>
+    </div>
+    <div class="summary-stats">
+      <div class="stat-pill">
+        <span class="stat-num green" id="sh-done-count">0</span>
+        <span class="stat-lbl">완료</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num yellow" id="sh-pending-count">0</span>
+        <span class="stat-lbl">예정</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="add-form open" id="sh-empty-notice" style="text-align:center; padding:28px">
+    <div style="font-size:2rem; margin-bottom:10px">🐰</div>
+    <div style="font-size:0.9rem; font-weight:700; color:var(--sh); margin-bottom:6px">선향 씨 접종 기록을 추가해주세요</div>
+    <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.6">아래 버튼으로 직접 입력하거나<br>아는 기록 있으면 알려주시면 추가해드려요!</div>
+  </div>
+
+  <div class="cards" id="sh-cards"></div>
+
+  <div class="add-form" id="sh-add-form">
+    <h3>+ 새 백신 추가 (선향)</h3>
+    <div class="form-row">
+      <input class="form-input" id="sh-vax-name" placeholder="백신 이름 (예: HPV)" />
+      <select class="form-select" id="sh-vax-dose">
+        <option value="1차">1차</option>
+        <option value="2차">2차</option>
+        <option value="3차">3차</option>
+        <option value="단회">단회</option>
+        <option value="부스터">부스터</option>
+        <option value="2025-26시즌">2025-26시즌</option>
+        <option value="2026-27시즌">2026-27시즌</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <input class="form-input" id="sh-vax-date" type="date" />
+      <select class="form-select" id="sh-vax-status">
+        <option value="done">접종 완료</option>
+        <option value="next">다음 예정</option>
+        <option value="future">미래 예정</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <input class="form-input" id="sh-vax-note" placeholder="메모 (선택사항)" />
+    </div>
+    <div class="form-btns">
+      <button class="btn-submit sh-s" onclick="addVaccineEntry('sh')">추가하기</button>
+      <button class="btn-cancel" onclick="toggleAddForm('sh', false)">취소</button>
+    </div>
+  </div>
+
+  <div class="btn-all-wrap" style="margin-bottom:12px">
+    <button class="btn-all sh-all" id="sh-btn-all" onclick="addAllToCalendar('sh')">
+      📅 선향 예정 접종 전체 캘린더 추가
+    </button>
+  </div>
+  <div class="btn-all-wrap">
+    <button class="btn-all" style="background:var(--surface);color:var(--text-dim);border:1.5px dashed var(--border);box-shadow:none" onclick="toggleAddForm('sh', true)">
+      ＋ 새 백신 직접 추가
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Bottom Tab Bar -->
+<div class="tabs">
+  <button class="tab active-ryan" id="tab-ryan" onclick="switchTab('ryan')">👨 Ryan (정수)</button>
+  <button class="tab" id="tab-sh" onclick="switchTab('sh')">👩 선향</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DEFAULT DATA
+// ══════════════════════════════════════════
+const DEFAULT_DATA = {
+  ryan: {
+    name: 'Ryan (정수)',
+    email: 'elchesm@gmail.com',
+    avatar: '👨',
+    color: 'ryan',
+    vaccines: [
+      {
+        id: 'r-hepa', name: 'Hepatitis A', icon: '🟡',
+        doses: [
+          { label: '1차', date: '2026-03-02', status: 'done',    note: '', calDone: false },
+          { label: '2차', date: '2026-09-02', status: 'next',    note: '6개월 후', calDone: false }
+        ]
+      },
+      {
+        id: 'r-hpv', name: 'HPV (가다실)', icon: '🟢',
+        doses: [
+          { label: '1차', date: '2025-09-06', status: 'done',    note: '', calDone: false },
+          { label: '2차', date: '2026-03-06', status: 'done',    note: '', calDone: false },
+          { label: '3차', date: '2026-09-06', status: 'next',    note: '6개월 후', calDone: false }
+        ]
+      },
+      {
+        id: 'r-hepb', name: 'Hepatitis B', icon: '🟠',
+        doses: [
+          { label: '1차', date: '2026-01-26', status: 'done',    note: '', calDone: false },
+          { label: '2차', date: '2026-02-26', status: 'done',    note: '', calDone: false },
+          { label: '3차', date: '2026-07-26', status: 'next',    note: '5개월 후', calDone: false }
+        ]
+      },
+      {
+        id: 'r-flu', name: '독감 (Influenza)', icon: '💛',
+        doses: [
+          { label: '2025-26시즌', date: '2025-12-??', status: 'done',   note: '날짜 불명확', calDone: false },
+          { label: '2026-27시즌', date: '2026-10-01', status: 'next',   note: '10월 시즌', calDone: true }
+        ]
+      }
+    ]
+  },
+  sh: {
+    name: '선향 (Seon Hyang)',
+    email: 'signus01@gmail.com',
+    avatar: '👩',
+    color: 'sh',
+    vaccines: []
+  }
+};
+
+// ══════════════════════════════════════════
+//  localStorage PERSISTENCE
+// ══════════════════════════════════════════
+const STORAGE_KEY = 'familyVaccineTracker_v2';
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    flashSaveIndicator();
+  } catch(e) {
+    console.warn('localStorage 저장 실패:', e);
+  }
+}
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Merge to ensure structure is intact
+      if (parsed.ryan && parsed.sh) return parsed;
+    }
+  } catch(e) {
+    console.warn('localStorage 로드 실패:', e);
+  }
+  return JSON.parse(JSON.stringify(DEFAULT_DATA)); // deep clone
+}
+
+function flashSaveIndicator() {
+  const el = document.getElementById('save-indicator');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ══════════════════════════════════════════
+//  APP STATE
+// ══════════════════════════════════════════
+let appData = loadData();
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function fmtDate(d) {
+  if (!d || d.includes('??')) return d;
+  const dt = new Date(d + 'T12:00:00');
+  return dt.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function countStats(person) {
+  let done = 0, pending = 0;
+  appData[person].vaccines.forEach(v => {
+    v.doses.forEach(d => {
+      if (d.status === 'done') done++;
+      else pending++;
+    });
+  });
+  return { done, pending };
+}
+
+function updateStats(person) {
+  const { done, pending } = countStats(person);
+  document.getElementById(`${person}-done-count`).textContent = done;
+  document.getElementById(`${person}-pending-count`).textContent = pending;
+}
+
+// ══════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════
+function renderCards(person) {
+  const container = document.getElementById(`${person}-cards`);
+  container.innerHTML = '';
+  const p = appData[person];
+  const colorVar = person === 'ryan' ? 'var(--ryan)' : 'var(--sh)';
+  const lightVar = person === 'ryan' ? 'var(--ryan-light)' : 'var(--sh-light)';
+
+  if (p.vaccines.length === 0) {
+    const notice = document.getElementById('sh-empty-notice');
+    if (notice) notice.style.display = 'block';
+    updateStats(person);
+    return;
+  }
+
+  if (person === 'sh') {
+    const notice = document.getElementById('sh-empty-notice');
+    if (notice) notice.style.display = 'none';
+  }
+
+  p.vaccines.forEach((v, vi) => {
+    const total = v.doses.length;
+    const doneCount = v.doses.filter(d => d.status === 'done').length;
+    const pct = Math.round((doneCount / total) * 100);
+    const nextDose = v.doses.find(d => d.status === 'next');
+    const hasNext = !!nextDose;
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = `${0.05 + vi * 0.07}s`;
+
+    const dosesHTML = v.doses.map(d => {
+      const dotClass  = d.status === 'done' ? 'done' : d.status === 'next' ? 'next-up' : 'future';
+      const dotIcon   = d.status === 'done' ? '✓'   : d.status === 'next' ? '!'       : '·';
+      const dateClass = d.status === 'done' ? 'done-c' : d.status === 'next' ? 'next-c' : d.date?.includes('??') ? 'unknown-c' : 'future-c';
+      const rowClass  = d.status === 'next' ? 'dose-row is-next' : 'dose-row';
+      const displayDate = d.date?.includes('??') ? d.date : fmtDate(d.date);
+
+      return `<div class="${rowClass}">
+        <div class="dose-left">
+          <div class="dose-dot ${dotClass}">${dotIcon}</div>
+          <div>
+            <div class="dose-label">${d.label}</div>
+            ${d.note ? `<div class="dose-note">${d.note}</div>` : ''}
+          </div>
+        </div>
+        <div class="dose-date ${dateClass}">${displayDate}</div>
+      </div>`;
+    }).join('');
+
+    // Calendar button state
+    let calBtnHTML;
+    if (!hasNext) {
+      calBtnHTML = `<button class="btn-add" disabled>✅ 접종 완료 또는 일정 없음</button>`;
+    } else if (nextDose.calDone) {
+      calBtnHTML = `<button class="btn-add cal-done" disabled>✅ 캘린더 등록 완료</button>`;
+    } else {
+      calBtnHTML = `<button class="btn-add ${person}-btn" onclick="addOneToCalendar('${person}','${v.id}')" id="btn-${v.id}">
+        📅 다음 접종 캘린더에 추가
+      </button>`;
+    }
+
+    card.innerHTML = `
+      <div class="card-stripe" style="background:${colorVar}"></div>
+      <div class="card-header">
+        <div class="card-left">
+          <div class="card-icon" style="background:${lightVar}">${v.icon}</div>
+          <div>
+            <div class="card-name">${v.name}</div>
+            <div class="card-progress-txt">${doneCount}/${total}차 완료 · ${pct}%</div>
+          </div>
+        </div>
+        <button class="btn-delete-vax" onclick="deleteVaccine('${person}','${v.id}')" title="삭제">✕</button>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="background:${colorVar}; width:0%" data-target="${pct}%"></div>
+      </div>
+      <div class="doses">${dosesHTML}</div>
+      ${calBtnHTML}
+    `;
+    container.appendChild(card);
+  });
+
+  // animate progress bars
+  setTimeout(() => {
+    container.querySelectorAll('.progress-fill').forEach(el => {
+      el.style.width = el.dataset.target;
+    });
+  }, 80);
+
+  updateStats(person);
+}
+
+// ══════════════════════════════════════════
+//  TAB SWITCH
+// ══════════════════════════════════════════
+function switchTab(person) {
+  ['ryan', 'sh'].forEach(p => {
+    document.getElementById(`panel-${p}`).classList.toggle('active', p === person);
+    const tab = document.getElementById(`tab-${p}`);
+    tab.className = 'tab';
+    if (p === person) tab.classList.add(p === 'ryan' ? 'active-ryan' : 'active-sh');
+  });
+}
+
+// ══════════════════════════════════════════
+//  ADD FORM
+// ══════════════════════════════════════════
+function toggleAddForm(person, open) {
+  document.getElementById(`${person}-add-form`).classList.toggle('open', open);
+  if (open) {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById(`${person}-vax-date`).value = today;
+    document.getElementById(`${person}-vax-name`).focus();
+  }
+}
+
+function addVaccineEntry(person) {
+  const name   = document.getElementById(`${person}-vax-name`).value.trim();
+  const dose   = document.getElementById(`${person}-vax-dose`).value;
+  const date   = document.getElementById(`${person}-vax-date`).value;
+  const status = document.getElementById(`${person}-vax-status`).value;
+  const note   = document.getElementById(`${person}-vax-note`).value.trim();
+
+  if (!name || !date) { showToast('백신 이름과 날짜를 입력해주세요', 'error'); return; }
+
+  let vax = appData[person].vaccines.find(v => v.name.toLowerCase() === name.toLowerCase());
+  if (!vax) {
+    vax = { id: `${person}-${Date.now()}`, name, icon: '💉', doses: [] };
+    appData[person].vaccines.push(vax);
+  }
+
+  // Check for duplicate dose label
+  const existing = vax.doses.find(d => d.label === dose);
+  if (existing) {
+    existing.date   = date;
+    existing.status = status;
+    existing.note   = note;
+    existing.calDone = false;
+    showToast(`${name} ${dose} 업데이트됐어요!`, 'success');
+  } else {
+    vax.doses.push({ label: dose, date, status, note, calDone: false });
+    vax.doses.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    showToast(`${name} ${dose} 추가됐어요!`, 'success');
+  }
+
+  toggleAddForm(person, false);
+  document.getElementById(`${person}-vax-name`).value = '';
+  document.getElementById(`${person}-vax-note`).value = '';
+
+  saveData();
+  renderCards(person);
+}
+
+// ══════════════════════════════════════════
+//  DELETE VACCINE
+// ══════════════════════════════════════════
+function deleteVaccine(person, vaxId) {
+  const vax = appData[person].vaccines.find(v => v.id === vaxId);
+  if (!vax) return;
+  if (!confirm(`"${vax.name}" 기록을 삭제할까요?`)) return;
+  appData[person].vaccines = appData[person].vaccines.filter(v => v.id !== vaxId);
+  saveData();
+  renderCards(person);
+  showToast(`${vax.name} 삭제됐어요`, 'success');
+}
+
+// ══════════════════════════════════════════
+//  CALENDAR MCP
+// ══════════════════════════════════════════
+async function callCalendar(person, vaccineName, doseLabel, dateStr, note) {
+  const title = `💉 ${vaccineName} ${doseLabel}`;
+  const desc  = `예방접종 리마인더\n백신: ${vaccineName}\n${doseLabel}${note ? ' · ' + note : ''}\n\n📍 가까운 약국 또는 클리닉 방문`;
+  const prompt = `Add an all-day Google Calendar event for ${appData[person].name}:
+Title: ${title}
+Date: ${dateStr}
+Description: ${desc}
+Set a popup reminder 3 days before (4320 minutes). Reply "done" when complete.`;
+
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      mcp_servers: [{ type: 'url', url: 'https://gcal.mcp.claude.com/mcp', name: 'google-calendar' }],
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.json();
+}
+
+async function addOneToCalendar(person, vaxId) {
+  const vax = appData[person].vaccines.find(v => v.id === vaxId);
+  if (!vax) return;
+  const nextDose = vax.doses.find(d => d.status === 'next');
+  if (!nextDose || nextDose.date?.includes('??')) {
+    showToast('날짜가 불명확해 캘린더 추가 불가', 'error'); return;
+  }
+
+  // Prevent duplicate: if already done, skip
+  if (nextDose.calDone) {
+    showToast('이미 캘린더에 등록된 일정이에요', 'error'); return;
+  }
+
+  const btn = document.getElementById(`btn-${vaxId}`);
+  if (btn) btn.disabled = true;
+  showToast(`${vax.name} ${nextDose.label} 등록 중...`, 'loading', 0);
+
+  try {
+    await callCalendar(person, vax.name, nextDose.label, nextDose.date, nextDose.note);
+    nextDose.calDone = true;
+    saveData();
+    renderCards(person);
+    showToast(`✅ ${vax.name} ${nextDose.label} 캘린더 추가 완료!`, 'success', 4000);
+  } catch(e) {
+    showToast('캘린더 추가 실패. 다시 시도해주세요.', 'error', 4000);
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function addAllToCalendar(person) {
+  const btn = document.getElementById(`${person}-btn-all`);
+  btn.disabled = true;
+
+  const pending = [];
+  appData[person].vaccines.forEach(v => {
+    const next = v.doses.find(d => d.status === 'next');
+    if (next && !next.date?.includes('??') && !next.calDone) pending.push({ v, next });
+  });
+
+  if (pending.length === 0) {
+    showToast('추가할 예정 접종이 없어요 (이미 모두 등록됨)', 'error', 3000);
+    btn.disabled = false;
+    return;
+  }
+
+  showToast(`${pending.length}개 접종 등록 중...`, 'loading', 0);
+  let ok = 0;
+
+  for (const { v, next } of pending) {
+    try {
+      await callCalendar(person, v.name, next.label, next.date, next.note);
+      next.calDone = true;
+      ok++;
+      await new Promise(r => setTimeout(r, 600));
+    } catch(e) {}
+  }
+
+  saveData();
+  renderCards(person);
+
+  showToast(
+    ok === pending.length
+      ? `✅ ${ok}개 접종 모두 캘린더에 추가됐어요!`
+      : `${ok}/${pending.length}개 추가됨`,
+    ok === pending.length ? 'success' : 'error',
+    5000
+  );
+  btn.disabled = false;
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type = 'loading', duration = 3000) {
+  clearTimeout(toastTimer);
+  const t = document.getElementById('toast');
+  const icon = type === 'loading' ? '<div class="spinner"></div>' :
+               type === 'success' ? '✅' : '❌';
+  t.className = `toast ${type} show`;
+  t.innerHTML = `${icon} ${msg}`;
+  if (duration > 0) {
+    toastTimer = setTimeout(() => {
+      t.classList.remove('show');
+    }, duration);
+  }
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+renderCards('ryan');
+renderCards('sh');
+
+// ══ iOS Install Banner ══
+(function() {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  const isStandalone = window.navigator.standalone === true;
+  const dismissed = localStorage.getItem('iosBannerDismissed');
+  if (isIOS && !isStandalone && !dismissed) {
+    const banner = document.getElementById('ios-banner');
+    if (banner) {
+      banner.style.display = 'flex';
+      banner.querySelector('button').addEventListener('click', () => {
+        localStorage.setItem('iosBannerDismissed', '1');
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>
